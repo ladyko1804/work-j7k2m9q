@@ -52,6 +52,13 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px sol
 .modal.on{display:flex}
 .modal .box{background:#fff;border-radius:14px;padding:14px;max-width:640px;width:100%;max-height:80vh;overflow:auto}
 .modal textarea{width:100%;height:240px;font:13px/1.4 monospace}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.panel summary{cursor:pointer;font-weight:600}
+.panel .f{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.panel .f label{display:flex;gap:6px;align-items:center;flex:1 1 44%}
+.panel input[type=number]{width:92px;padding:7px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.panel select{padding:7px;border:1px solid var(--line);border-radius:8px;font-size:14px;max-width:100%}
+.count{font-size:13px;color:var(--muted);margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -65,11 +72,16 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px sol
 <footer><span id="foot">личная папка · обновляется агентом</span><span>v2</span></footer>
 <script>
 let D=null, tab="vak", q="", onlyNew=false;
+const FKEY="work_filters_v1";
+let F=Object.assign({min:0,days:"",open:true,nocar:false,quote:false,sort:"fresh",why:true,quo:true,note:true},
+ JSON.parse(localStorage.getItem(FKEY)||"{}"));
+function saveF(){localStorage.setItem(FKEY,JSON.stringify(F))}
+function moneyNum(s){const m=String(s||"").match(/\d[\d\s\u202f]{2,}/g);if(!m)return 0;return Math.max.apply(null,m.map(x=>parseInt(x.replace(/\D/g,"")||0,10)))}
 const KEY="work_marks_v2";
 let M=JSON.parse(localStorage.getItem(KEY)||"{}");
 const TABS=[["vak","Вакансии"],["tech","Текучка"],["vse","Все"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
 const FILES=[["Работа_все_в_одном.xlsx","Все таблицы: 19 листов"],["Правила_и_зарплата.docx","Правила отбора и как читать зарплату"],["Письма_и_вопросы.docx","Письма и вопросы на встречу"]];
-fetch("data.json?cb="+Date.now()).then(r=>r.json()).then(d=>{D=d;document.getElementById("sub").textContent=D.bez_gonki.length+" вакансий в отборе";draw()}).catch(()=>{document.getElementById("main").innerHTML="<p>Данные не загрузились. Обнови страницу.</p>"});
+fetch("data.json?cb="+Date.now()).then(r=>r.json()).then(d=>{D=d;if(d.marks){Object.keys(d.marks).forEach(id=>{M[id]=Object.assign({},d.marks[id],M[id]||{});});save();}document.getElementById("sub").textContent=D.bez_gonki.length+" вакансий в отборе";draw()}).catch(()=>{document.getElementById("main").innerHTML="<p>Данные не загрузились. Обнови страницу.</p>"});
 function idOf(link){const m=String(link||"").match(/(\d{5,})/);return m?m[1]:String(link||"").slice(-24)}
 function mOf(id){return M[id]||{}}
 function save(){localStorage.setItem(KEY,JSON.stringify(M))}
@@ -88,25 +100,67 @@ function searchBox(ph){return `<input class="search" id="q" placeholder="${ph}" 
 function bindQ(){const el=document.getElementById("q");if(!el)return;el.oninput=()=>{q=el.value;const s=el.selectionStart;draw();const e=document.getElementById("q");if(e){e.focus();e.setSelectionRange(s,s)}}}
 function match(o){if(!q)return true;return Object.values(o).join(" ").toLowerCase().includes(q.toLowerCase())}
 function draw(){nav();const m=document.getElementById("main");
- if(tab==="vak"){const list=D.bez_gonki.filter(match).filter(v=>{const mm=mOf(idOf(v["Ссылка"]));return onlyNew?(!mm.done&&!mm.hide):true});
-  m.innerHTML=searchBox("Поиск по вакансиям")+
-   `<div class="acts" style="margin-bottom:10px"><label><input type="checkbox" id="onlyNew" ${onlyNew?"checked":""}> только без отклика</label><span class="tag">всего: ${D.bez_gonki.length}</span></div>`+
+ if(tab==="vak"){
+  let list=D.bez_gonki.filter(match).filter(v=>{
+    const mm=mOf(idOf(v["Ссылка"]));
+    if(onlyNew && (mm.done||mm.hide)) return false;
+    if(F.min && moneyNum(v["Деньги"])<F.min && moneyNum(v["Деньги"])>0) return false;
+    if(F.min && moneyNum(v["Деньги"])===0) return false;
+    if(F.open && String(v["Статус"])!=="открыта") return false;
+    if(F.nocar && String(v["Повторялась"]||"").includes("карусель")) return false;
+    if(F.quote && String(v["Про коллектив"]||"").includes("не про коллектив")) return false;
+    if(F.days!=="" && F.days!==null && F.days!==""){
+      const d=parseInt(v["Висит, дней"],10);
+      if(!isNaN(d) && d>parseInt(F.days,10)) return false;
+      if(isNaN(d) && parseInt(F.days,10)<900) return false;
+    }
+    return true});
+  if(F.sort==="money") list.sort((a,b)=>moneyNum(b["Деньги"])-moneyNum(a["Деньги"]));
+  if(F.sort==="name") list.sort((a,b)=>String(a["Вакансия"]).localeCompare(String(b["Вакансия"]),"ru"));
+  if(F.sort==="fresh") list.sort((a,b)=>{const d1=parseInt(a["Висит, дней"],10),d2=parseInt(b["Висит, дней"],10);return (isNaN(d1)?999:d1)-(isNaN(d2)?999:d2)});
+  const panel=`<details class="panel"><summary>Настройки и фильтры</summary><div class="f">
+   <label>Зарплата от <input type="number" id="fmin" value="${F.min||""}" placeholder="70000" step="5000"></label>
+   <label>Висит не дольше <input type="number" id="fdays" value="${F.days}" placeholder="30"> дн.</label>
+   <label><input type="checkbox" id="fopen" ${F.open?"checked":""}> только открытые</label>
+   <label><input type="checkbox" id="fnocar" ${F.nocar?"checked":""}> без карусели</label>
+   <label><input type="checkbox" id="fquote" ${F.quote?"checked":""}> только где про коллектив</label>
+   <label>Сортировка <select id="fsort">
+     <option value="fresh" ${F.sort==="fresh"?"selected":""}>сначала свежие</option>
+     <option value="money" ${F.sort==="money"?"selected":""}>сначала дороже</option>
+     <option value="name" ${F.sort==="name"?"selected":""}>по алфавиту</option></select></label>
+   <label><input type="checkbox" id="fwhy" ${F.why?"checked":""}> показывать «почему предложила»</label>
+   <label><input type="checkbox" id="fquo" ${F.quo?"checked":""}> показывать цитату про коллектив</label>
+   <label><input type="checkbox" id="fnote" ${F.note?"checked":""}> показывать поле заметки</label>
+   </div></details>`;
+  m.innerHTML=searchBox("Поиск по вакансиям")+panel+
+   `<div class="acts" style="margin-bottom:8px"><label><input type="checkbox" id="onlyNew" ${onlyNew?"checked":""}> только без отклика</label></div>`+
+   `<p class="count">показано ${list.length} из ${D.bez_gonki.length}</p>`+
    list.map(v=>{const id=idOf(v["Ссылка"]);const mm=mOf(id);const rep=String(v["Повторялась"]||"");
    const cls=rep.includes("карусель")?"red":(v["Статус"]==="недоступна"?"red":"");
    return `<div class="card ${mm.done?"done":""} ${mm.hide?"hidden":""}" data-id="${id}"><h3>${esc(v["Вакансия"])}</h3>
    <div class="meta">${esc(v["Компания"])} · <span class="money">${esc(v["Деньги"])}</span></div>
    <div><span class="tag ${cls}">${esc(rep)}</span><span class="tag">висит: ${esc(v["Висит, дней"])}</span><span class="tag">${esc(v["Статус"])}</span></div>
-   <div class="why">${esc(v["Почему предложила"])}</div>
-   ${v["Про коллектив"]&&!String(v["Про коллектив"]).includes("не про коллектив")?`<div class="quote">${esc(v["Про коллектив"])}</div>`:""}
+   ${F.why?`<div class="why">${esc(v["Почему предложила"])}</div>`:""}
+   ${F.quo&&v["Про коллектив"]&&!String(v["Про коллектив"]).includes("не про коллектив")?`<div class="quote">${esc(v["Про коллектив"])}</div>`:""}
    <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a>
    <div class="acts"><label><input type="checkbox" class="dn" ${mm.done?"checked":""}> откликнулась</label>
    <button class="hd">${mm.hide?"вернуть":"скрыть"}</button></div>
-   <textarea class="note" placeholder="заметка: что сказали, когда перезвонить">${esc(mm.note||"")}</textarea></div>`}).join("")||"<p>Ничего не нашлось.</p>";
+   ${F.note?`<textarea class="note" placeholder="заметка: что сказали, когда перезвонить">${esc(mm.note||"")}</textarea>`:""}</div>`}).join("")||"<p>Ничего не нашлось.</p>";
   document.getElementById("onlyNew").onchange=e=>{onlyNew=e.target.checked;draw()};
+  const bind=(id,ev,fn)=>{const el=document.getElementById(id);if(el){el[ev]=fn}};
+  bind("fmin","onchange",e=>{F.min=parseInt(e.target.value||0,10)||0;saveF();draw()});
+  bind("fdays","onchange",e=>{F.days=e.target.value;saveF();draw()});
+  bind("fopen","onchange",e=>{F.open=e.target.checked;saveF();draw()});
+  bind("fnocar","onchange",e=>{F.nocar=e.target.checked;saveF();draw()});
+  bind("fquote","onchange",e=>{F.quote=e.target.checked;saveF();draw()});
+  bind("fsort","onchange",e=>{F.sort=e.target.value;saveF();draw()});
+  bind("fwhy","onchange",e=>{F.why=e.target.checked;saveF();draw()});
+  bind("fquo","onchange",e=>{F.quo=e.target.checked;saveF();draw()});
+  bind("fnote","onchange",e=>{F.note=e.target.checked;saveF();draw()});
   document.querySelectorAll(".card").forEach(card=>{const id=card.dataset.id;
    card.querySelector(".dn").onchange=e=>{M[id]=M[id]||{};M[id].done=e.target.checked;save();card.classList.toggle("done",e.target.checked)};
    card.querySelector(".hd").onclick=()=>{M[id]=M[id]||{};M[id].hide=!M[id].hide;save();draw()};
-   card.querySelector(".note").oninput=e=>{M[id]=M[id]||{};M[id].note=e.target.value;save()}});
+   const nt=card.querySelector(".note"); if(nt) nt.oninput=e=>{M[id]=M[id]||{};M[id].note=e.target.value;save()}});
  } else if(tab==="tech"){const list=D.techka.filter(match);
   m.innerHTML=searchBox("Поиск по компаниям")+list.map(v=>{const verdict=String(v["Вывод"]||"");const cls=(verdict==="КАРУСЕЛЬ"||verdict==="ПЛОХО")?"red":(verdict==="ХОРОШО"?"":"amber");
    return `<div class="card"><h3>${esc(v["Вакансия"])}</h3><div class="meta">${esc(v["Компания"])}</div>
