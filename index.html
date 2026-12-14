@@ -138,6 +138,7 @@ function draw(){nav();const m=document.getElementById("main");
     if(onlyNew&&mm.done)return false;
     const money=moneyNum(v["Деньги"]);
     if(F.min&&money<F.min)return false;
+    if(String(v["Статус"])==="выбыло"&&!F.hidden)return false;
     if(F.open&&String(v["Статус"])!=="открыта")return false;
     if(F.nocar&&String(v["Повторялась"]||"").includes("карусель"))return false;
     if(F.quote&&String(v["Про коллектив"]||"").includes("не про коллектив"))return false;
