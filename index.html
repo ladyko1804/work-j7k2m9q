@@ -84,7 +84,7 @@ const KEY="work_marks_v2", FKEY="work_filters_v1";
 let M=JSON.parse(localStorage.getItem(KEY)||"{}");
 let F=Object.assign({min:0,days:"",open:true,nocar:false,quote:false,sort:"fresh",why:true,quo:true,note:true,hidden:false},
  JSON.parse(localStorage.getItem(FKEY)||"{}"));
-const TABS=[["vak","Вакансии"],["raz","Разбор 14.12"],["tech","Текучка"],["vse","Все"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
+const TABS=[["vak","Вакансии"],["fresh","Свежие"],["raz","Разбор 14.12"],["tech","Текучка"],["vse","Все"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
 const FILES=[["Работа_все_в_одном.xlsx","Все таблицы: 19 листов"],["Правила_и_зарплата.docx","Правила отбора и как читать зарплату"],["Письма_и_вопросы.docx","Письма и вопросы на встречу"]];
 fetch("data.json?cb="+Date.now()).then(r=>r.json()).then(d=>{D=d;if(d.marks){Object.keys(d.marks).forEach(id=>{M[id]=Object.assign({},d.marks[id],M[id]||{})});save()}
  document.getElementById("sub").textContent=D.bez_gonki.length+" вакансий в отборе";draw()})
@@ -180,6 +180,14 @@ function draw(){nav();const m=document.getElementById("main");
    const e=document.getElementById(el);if(!e)return;
    e.onchange=ev=>{F[key]=isNum?(parseInt(ev.target.value||0,10)||0):(ev.target.type==="checkbox"?ev.target.checked:ev.target.value);saveF();draw()}});
   bindActs();
+ } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match);
+  m.innerHTML=searchBox("Поиск по свежим")+`<p class="count">проверено ${D.fresh.length}, показано ${list.length}</p>`+list.map(v=>{
+   const verdict=String(v["Вердикт"]||"");const cls=verdict==="ПОД ВОПРОСОМ"?"amber":"red";
+   return `<div class="card"><h3>${esc(v["Вакансия"])}</h3>
+   <div class="meta">${esc(v["Компания"])} · <span class="money">${esc(v["Деньги"])}</span> · ${esc(v["Дата"])}</div>
+   <div><span class="tag ${cls}">${esc(verdict)}</span></div>
+   <div class="why">${esc(v["Почему"])}</div>
+   <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a></div>`}).join("");
  } else if(tab==="raz"){const list=(D.razbor||[]).filter(match);
   m.innerHTML=searchBox("Поиск по разбору")+`<p class="count">разобрано ${D.razbor.length}, показано ${list.length}</p>`+list.map(v=>{
    const verdict=String(v["Вердикт"]||"");const cls=verdict.startsWith("УДАЛИТЬ")||verdict.startsWith("ВЫБЫЛО")?"red":(verdict.startsWith("ОСТАВИТЬ")?"":"amber");
