@@ -180,23 +180,28 @@ function draw(){nav();const m=document.getElementById("main");
    const e=document.getElementById(el);if(!e)return;
    e.onchange=ev=>{F[key]=isNum?(parseInt(ev.target.value||0,10)||0):(ev.target.type==="checkbox"?ev.target.checked:ev.target.value);saveF();draw()}});
   bindActs();
- } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match);
+ } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
   m.innerHTML=searchBox("Поиск по свежим")+`<p class="count">проверено ${D.fresh.length}, показано ${list.length}</p>`+list.map(v=>{
    const verdict=String(v["Вердикт"]||"");const cls=verdict==="ПОД ВОПРОСОМ"?"amber":"red";
-   return `<div class="card"><h3>${esc(v["Вакансия"])}</h3>
+   return `<div class="card" data-id="${idOf(v["Ссылка"])}"><h3>${esc(v["Вакансия"])}</h3>
    <div class="meta">${esc(v["Компания"])} · <span class="money">${esc(v["Деньги"])}</span> · ${esc(v["Дата"])}</div>
    <div><span class="tag ${cls}">${esc(verdict)}</span></div>
    <div class="why">${esc(v["Почему"])}</div>
-   <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a></div>`}).join("");
- } else if(tab==="raz"){const list=(D.razbor||[]).filter(match);
-  m.innerHTML=searchBox("Поиск по разбору")+`<p class="count">разобрано ${D.razbor.length}, показано ${list.length}</p>`+list.map(v=>{
+   <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a>
+   ${actsHTML(idOf(v["Ссылка"]),false)}</div>`}).join("");
+  bindActs();
+ } else if(tab==="raz"){const list=(D.razbor||[]).filter(match).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
+  m.innerHTML=searchBox("Поиск по разбору")+`<div class="acts" style="margin-bottom:8px"><label><input type="checkbox" id="razHidden" ${F.hidden?"checked":""}> показать снятые</label></div>`+`<p class="count">разобрано ${D.razbor.length}, показано ${list.length}</p>`+list.map(v=>{
    const verdict=String(v["Вердикт"]||"");const cls=verdict.startsWith("УДАЛИТЬ")||verdict.startsWith("ВЫБЫЛО")?"red":(verdict.startsWith("ОСТАВИТЬ")?"":"amber");
-   return `<div class="card"><h3>${esc(v["Вакансия"])}</h3>
+   return `<div class="card" data-id="${idOf(v["Ссылка"])}"><h3>${esc(v["Вакансия"])}</h3>
    <div class="meta">${esc(v["Компания"])} · ${esc(v["Дата"]||"")}</div>
    <div><span class="tag ${cls}">${esc(verdict)}</span><span class="tag">${esc(v["Условия"])}</span></div>
    <div class="why"><b>Что делать:</b> ${esc(v["Задачи"])}</div>
    <div class="quote">${esc(v["Ответ"])}</div>
-   <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a></div>`}).join("");
+   <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a>
+   ${actsHTML(idOf(v["Ссылка"]),false)}</div>`}).join("");
+  bindActs();
+  const rh=document.getElementById("razHidden"); if(rh) rh.onchange=e=>{F.hidden=e.target.checked;saveF();draw()};
  } else if(tab==="tech"){const list=D.techka.filter(match).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
   m.innerHTML=searchBox("Поиск по компаниям")+`<p class="count">показано ${list.length} из ${D.techka.length}</p>`+list.map(v=>{
    const id=idOf(v["Ссылка"]);const verdict=String(v["Вывод"]||"");
