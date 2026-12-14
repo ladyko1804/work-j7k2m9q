@@ -85,7 +85,7 @@ let M=JSON.parse(localStorage.getItem(KEY)||"{}");
 let F=Object.assign({min:0,days:"",open:true,nocar:false,quote:false,sort:"fresh",why:true,quo:true,note:true,hidden:false},
  JSON.parse(localStorage.getItem(FKEY)||"{}"));
 const TABS=[["rab","В работу"],["nov","Новаторы"],["vak","Вакансии"],["fresh","Свежие"],["raz","Разбор 14.12"],["tech","Текучка"],["vse","Все"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
-const FILES=[["Работа_все_в_одном.xlsx","Все таблицы: 19 листов"],["Правила_и_зарплата.docx","Правила отбора и как читать зарплату"],["Письма_и_вопросы.docx","Письма и вопросы на встречу"]];
+const FILES=[["Работа_все_в_одном.xlsx","Все таблицы"],["Правила_и_зарплата.docx","Правила отбора и как читать зарплату"],["Письма_и_вопросы.docx","Письма и вопросы на встречу"],["Переписка_поиск_работы.docx","Копия переписки — на случай, если чат удалить"]];
 fetch("data.json?cb="+Date.now()).then(r=>r.json()).then(d=>{D=d;if(d.marks){Object.keys(d.marks).forEach(id=>{M[id]=Object.assign({},d.marks[id],M[id]||{})});save()}
  document.getElementById("sub").textContent=D.bez_gonki.length+" вакансий в отборе";draw()})
  .catch(()=>{document.getElementById("main").innerHTML="<p>Данные не загрузились. Обнови страницу.</p>"});
