@@ -68,7 +68,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:6px 0 2px}
 </style>
 </head>
 <body>
-<header><h1>Работа <span style="font-size:11px;opacity:.75;font-weight:400">v3</span></h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
+<header><h1>Работа <span style="font-size:11px;opacity:.75;font-weight:400">v4</span></h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <footer id="foot">личная папка · правки уходят агенту кнопкой внизу</footer>
@@ -81,6 +81,16 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:6px 0 2px}
 <button class="btn" id="share" style="background:#0b5cd5">Поделиться</button>
 <button class="btn" id="close" style="background:#6b6b6b">Закрыть</button></div>
 <p class="meta" id="hint" style="margin-top:10px"></p></div></div>
+<div class="modal" id="delModal"><div class="box">
+<h3 style="margin-top:0" id="delTitle">Удалить вакансию</h3>
+<p class="meta">Почему удаляем? Я прочитаю и подстрою поиск, чтобы такое больше не приходило.</p>
+<div id="delChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
+<textarea id="delWhy" class="note" style="min-height:70px;width:100%" placeholder="своими словами, если нужно"></textarea>
+<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn" id="delOk" style="background:#a83232">Удалить</button>
+<button class="btn" id="delCancel" style="background:#6b6b6b">Отмена</button></div>
+</div></div>
+</div>
 <script>
 let D=null, tab="vak", q="", onlyNew=false;
 const KEY="work_marks_v2", FKEY="work_filters_v1";
@@ -103,7 +113,7 @@ function marksList(){const out=[];
   if(!(m.done||m.hide||m.note))return;
   let title=id;
   if(D){const all=[].concat(D.bez_gonki||[],D.techka||[],D.vse||[]);const v=all.find(x=>idOf(x["Ссылка"])===id);if(v)title=v["Вакансия"]||title}
-  const p=[];if(m.done)p.push("откликнулась");if(m.hide)p.push("удалить из подборки");if(m.note)p.push("решение: "+m.note);
+  const p=[];if(m.done)p.push("откликнулась");if(m.hide)p.push("удалить из подборки"+(m.why?": "+m.why:""));if(m.note)p.push("решение: "+m.note);
   out.push(title+" → "+p.join("; "))});
  return out}
 function countMarks(){const n=marksList().length;const b=document.getElementById("send");b.textContent="Отправить на проверку ("+n+")";b.classList.toggle("off",n===0)}
@@ -126,6 +136,20 @@ function nav(){document.getElementById("nav").innerHTML=TABS.map(t=>`<button dat
 function isSeen(id){return !!(M[id]&&M[id].seen)||((D&&D.seen_base)||[]).indexOf(id)>=0}
 function markSeen(id){if(!M[id])M[id]={};if(M[id].seen)return;M[id].seen=new Date().toISOString().slice(0,10);save()}
 function unseenCount(){return ((D&&D.fresh)||[]).filter(v=>!isSeen(idOf(v["Ссылка"]))).length}
+const DEL_REASONS=["магазин / торговля","ночи или 12-часовые смены","нужен диплом / профильный опыт","KPI, план, продажи","далеко ездить","мало денег","не тот формат","текучка / карусель","крипта / мутно","не поняла, что за работа"];
+let delTarget=null;
+function openDel(id){delTarget=id;const mm=mOf(id);
+ const all=[].concat(D.bez_gonki||[],D.fresh||[],D.vse||[],D.techka||[],D.razbor||[],D.targets||[]);
+ const v=all.find(x=>idOf(x["Ссылка"])===id);
+ document.getElementById("delTitle").textContent=v?("Удалить: "+(v["Вакансия"]||"")+(v["Компания"]?" · "+v["Компания"]:"")):"Удалить вакансию";
+ document.getElementById("delWhy").value=mm.why||"";
+ document.getElementById("delChips").innerHTML=DEL_REASONS.map(r=>`<button type="button" class="btn chip" style="background:#fff;color:#1c1c1c;border:1px solid #e2ded4" data-r="${esc(r)}">${esc(r)}</button>`).join("");
+ document.querySelectorAll("#delChips .chip").forEach(b=>b.onclick=()=>{document.getElementById("delWhy").value=b.dataset.r});
+ document.getElementById("delModal").classList.add("on")}
+document.getElementById("delCancel").onclick=()=>{delTarget=null;document.getElementById("delModal").classList.remove("on")};
+document.getElementById("delOk").onclick=()=>{if(!delTarget)return;const id=delTarget;
+ M[id]=M[id]||{};M[id].hide=true;M[id].why=document.getElementById("delWhy").value.trim();
+ save();delTarget=null;document.getElementById("delModal").classList.remove("on");draw()};
 document.addEventListener("click",function(e){
  const a=e.target&&e.target.closest?e.target.closest("a.link"):null;if(!a)return;
  const id=idOf(a.getAttribute("href"));if(!id)return;
@@ -143,7 +167,7 @@ function actsHTML(id,withDone){const mm=mOf(id);
  <textarea class="note" placeholder="твоё решение или что добавить">${esc(mm.note||"")}</textarea>`}
 function bindActs(){document.querySelectorAll(".card[data-id]").forEach(card=>{const id=card.dataset.id;
  const dn=card.querySelector(".dn");if(dn)dn.onchange=e=>{M[id]=M[id]||{};M[id].done=e.target.checked;save();card.classList.toggle("done",e.target.checked)};
- card.querySelector(".hd").onclick=()=>{M[id]=M[id]||{};M[id].hide=!M[id].hide;save();draw()};
+ card.querySelector(".hd").onclick=()=>{const mm=mOf(id);if(mm.hide){M[id]=M[id]||{};M[id].hide=false;delete M[id].why;save();draw()}else openDel(id)};
  const nt=card.querySelector(".note");if(nt)nt.oninput=e=>{M[id]=M[id]||{};M[id].note=e.target.value;save()}})}
 function draw(){nav();const m=document.getElementById("main");
  if(tab==="rab"){const list=(D.targets||[]);
