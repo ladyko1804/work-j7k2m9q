@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Поиск работы</title>
+<title>Работа</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1f5c3a">
 <style>
@@ -65,7 +65,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:6px 0 2px}
 </style>
 </head>
 <body>
-<header><h1>Поиск работы</h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
+<header><h1>Работа <span style="font-size:11px;opacity:.75;font-weight:400">v1</span></h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <footer id="foot">личная папка · правки уходят агенту кнопкой внизу</footer>
@@ -251,6 +251,7 @@ function draw(){nav();const m=document.getElementById("main");
  else if(tab==="files"){m.innerHTML="<h2>Файлы</h2>"+FILES.map(f=>`<div class="file"><div><b>${esc(f[0])}</b><br><small>${esc(f[1])}</small></div><a class="btn" href="${encodeURIComponent(f[0])}" download>Скачать</a></div>`).join("")}
  bindQ();countMarks()}
 function Table(rows,cols){return `<table><tr>${cols.map(c=>`<th>${esc(c[1])}</th>`).join("")}</tr>`+rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c[0]])}</td>`).join("")}</tr>`).join("")+`</table>`}
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 </body>
 </html>
