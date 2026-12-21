@@ -251,8 +251,8 @@ function draw(){nav();const m=document.getElementById("main");
    const e=document.getElementById(el);if(!e)return;
    e.onchange=ev=>{F[key]=isNum?(parseInt(ev.target.value||0,10)||0):(ev.target.type==="checkbox"?ev.target.checked:ev.target.value);saveF();draw()}});
   bindActs();
- } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match).filter(v=>!isDead(v)).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
-  m.innerHTML=searchBox("Поиск по свежим")+`<p class="count">проверено ${D.fresh.length}, показано ${list.length}</p>`+list.map(v=>{
+ } else if(tab==="fresh"){const onlyOk=!F.freshAll;const list=(D.fresh||[]).filter(match).filter(v=>!isDead(v)).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide).filter(v=>!onlyOk||String(v["Вердикт"]||"")!="НЕТ");
+  m.innerHTML=searchBox("Поиск по свежим")+`<div class="acts" style="margin-bottom:8px"><label><input type="checkbox" id="fFreshAll" ${F.freshAll?"checked":""}> показать отклонённые</label></div>`+`<p class="count">проверено ${D.fresh.length}, показано ${list.length}</p>`+list.map(v=>{
    const verdict=String(v["Вердикт"]||"");const cls=verdict==="ПОД ВОПРОСОМ"?"amber":"red";
    const fid=idOf(v["Ссылка"]);const nw=!isSeen(fid);
    return `<div class="card${nw?" isnew":""}" data-id="${fid}"><h3>${nw?'<span class="tag new">новое</span> ':""}${esc(v["Вакансия"])}</h3>
