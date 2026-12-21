@@ -70,7 +70,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:6px 0 2px}
 </style>
 </head>
 <body>
-<header><h1>Работа <span style="font-size:11px;opacity:.75;font-weight:400">v7</span></h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
+<header><h1>Работа <span style="font-size:11px;opacity:.75;font-weight:400">v8</span></h1><button class="mark" id="mark">Мои правки</button><div class="sub" id="sub">загрузка…</div></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <footer id="foot">личная папка · правки уходят агенту кнопкой внизу</footer>
@@ -100,7 +100,7 @@ const KEY="work_marks_v2", FKEY="work_filters_v1";
 let M=JSON.parse(localStorage.getItem(KEY)||"{}");
 let F=Object.assign({min:0,days:"",open:true,nocar:false,quote:false,sort:"fresh",why:true,quo:true,note:true,hidden:false},
  JSON.parse(localStorage.getItem(FKEY)||"{}"));
-const TABS=[["rab","В работу"],["smysl","По смыслу"],["nov","Новаторы"],["vak","Вакансии"],["fresh","Свежие"],["raz","Разбор 14.12"],["tech","Текучка"],["vse","Все"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
+const TABS=[["rab","В работу"],["smysl","По смыслу"],["nov","Новаторы"],["vak","Вакансии"],["fresh","Свежие"],["raz","Разбор 14.12"],["tech","Текучка"],["vse","Все"],["del","Удалённые"],["prav","Правила"],["money","Зарплата"],["mail","Письма"],["files","Файлы"]];
 const FILES=[["Работа_все_в_одном.xlsx","Все таблицы"],["Правила_и_зарплата.docx","Правила отбора и как читать зарплату"],["Письма_и_вопросы.docx","Письма и вопросы на встречу"],["Переписка_поиск_работы.docx","Копия переписки — на случай, если чат удалить"]];
 fetch("data.json?cb="+Date.now()).then(r=>r.json()).then(d=>{D=d;if(d.marks){Object.keys(d.marks).forEach(id=>{M[id]=Object.assign({},d.marks[id],M[id]||{})});save()}
  document.getElementById("sub").textContent=D.bez_gonki.length+" вакансий в отборе";draw()})
@@ -137,6 +137,7 @@ function nav(){document.getElementById("nav").innerHTML=TABS.map(t=>`<button dat
  const n=unseenCount();if(n>0){const b=document.querySelector('nav button[data-t="fresh"]');if(b)b.insertAdjacentHTML("beforeend",` <span class="newdot">${n}</span>`)}
  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()})}
 function isSeen(id){return !!(M[id]&&M[id].seen)||((D&&D.seen_base)||[]).indexOf(id)>=0}
+function isDead(v){const s=String(v["Статус на 21.12"]||v["Статус"]||"").toLowerCase();return s.indexOf("недоступна")>=0||s.indexOf("архив")>=0}
 function markSeen(id){if(!M[id])M[id]={};if(M[id].seen)return;M[id].seen=new Date().toISOString().slice(0,10);save()}
 function unseenCount(){return ((D&&D.fresh)||[]).filter(v=>!isSeen(idOf(v["Ссылка"]))).length}
 let delTarget=null;
@@ -186,7 +187,7 @@ function draw(){nav();const m=document.getElementById("main");
    <div class="why"><b>Риск:</b> ${esc(v["Минус"])}</div>
    <div class="quote"><b>Спросить на встрече:</b> ${esc(v["Вопросы"])}</div>
    <a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть вакансию</a></div>`}).join("");
- } else if(tab==="smysl"){const list=(D.smysl||[]).filter(match);
+ } else if(tab==="smysl"){const list=(D.smysl||[]).filter(match).filter(v=>!isDead(v));
   m.innerHTML=searchBox("Поиск")+`<p class="count">по смыслу ${list.length}</p>`+list.map(v=>`<div class="card">
    <h3>${esc(v["Вакансия"])}</h3><div class="meta">${esc(v["Компания"])} · <span class="money">${esc(v["Деньги"])}</span> · ${esc(v["Дата"])}</div>
    <div class="why"><b>Что делать:</b> ${esc(v["Задачи"])}</div>
@@ -250,7 +251,7 @@ function draw(){nav();const m=document.getElementById("main");
    const e=document.getElementById(el);if(!e)return;
    e.onchange=ev=>{F[key]=isNum?(parseInt(ev.target.value||0,10)||0):(ev.target.type==="checkbox"?ev.target.checked:ev.target.value);saveF();draw()}});
   bindActs();
- } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
+ } else if(tab==="fresh"){const list=(D.fresh||[]).filter(match).filter(v=>!isDead(v)).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
   m.innerHTML=searchBox("Поиск по свежим")+`<p class="count">проверено ${D.fresh.length}, показано ${list.length}</p>`+list.map(v=>{
    const verdict=String(v["Вердикт"]||"");const cls=verdict==="ПОД ВОПРОСОМ"?"amber":"red";
    const fid=idOf(v["Ссылка"]);const nw=!isSeen(fid);
@@ -282,17 +283,20 @@ function draw(){nav();const m=document.getElementById("main");
    <div class="why">${esc(v["Почему"])}</div><a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть</a>
    ${actsHTML(id,false)}</div>`}).join("");
   bindActs();
- } else if(tab==="vse"){const list=D.vse.filter(match).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
-  m.innerHTML=searchBox("Поиск по 91 вакансии")+`<p class="count">найдено ${list.length}</p>`+list.map(v=>{
+ } else if(tab==="vse"){const list=D.vse.filter(match).filter(v=>!isDead(v)).filter(v=>F.hidden||!mOf(idOf(v["Ссылка"])).hide);
+  m.innerHTML=searchBox("Поиск по всем вакансиям")+`<p class="count">найдено ${list.length}</p>`+list.map(v=>{
    const id=idOf(v["Ссылка"]);const link=v["Ссылка"]||"";
    return `<div class="card" data-id="${id}"><h3>${esc(v["Вакансия"]||"")}</h3>
    <div class="meta">${esc(v["Компания"]||"")} · <span class="money">${esc(v["Зарплата"]||"")}</span></div>
-   ${(v["Статус на 21.12"]&&v["Статус на 21.12"]!=="активна")?`<div><span class="tag red">${esc(v["Статус на 21.12"])}</span></div>`:""}
    <div class="why">${esc(v["Что учесть"]||"")}</div>
    ${link?`<a class="link" href="${esc(link)}" target="_blank" rel="noopener">Открыть</a>`:""}
    ${actsHTML(id,false)}</div>`}).join("");
   bindActs();
- } else if(tab==="prav"){m.innerHTML="<h2>Мои правила</h2>"+Table(D.pravila,[["Правило","Правило"],["Почему","Почему"]])}
+ } else if(tab==="del"){const seen={};const list=[];
+  ["vse","fresh","bez_gonki","smysl","novators","techka","razbor"].forEach(k=>(D[k]||[]).forEach(v=>{if(!isDead(v))return;const id=idOf(v["Ссылка"]);if(seen[id])return;seen[id]=1;list.push(v)}));
+  m.innerHTML=`<h2>Удалённые</h2><p class="count">закрылись на hh — с глаз убраны, в подборках их нет · ${list.length}</p>`+list.map(v=>`<div class="card"><h3>${esc(v["Вакансия"]||"")}</h3>
+  <div class="meta">${esc(v["Компания"]||"")} · <span class="tag red">${esc(v["Статус на 21.12"]||v["Статус"]||"недоступна")}</span></div>${v["Ссылка"]?`<a class="link" href="${esc(v["Ссылка"])}" target="_blank" rel="noopener">Открыть</a>`:""}</div>`).join("");
+} else if(tab==="prav"){m.innerHTML="<h2>Мои правила</h2>"+Table(D.pravila,[["Правило","Правило"],["Почему","Почему"]])}
  else if(tab==="money"){m.innerHTML="<h2>Как читать зарплату</h2>"+Table(D.zarplata,[["Как написано","В объявлении"],["Что это значит на самом деле","Что значит"],["Что спросить","Спросить"]])}
  else if(tab==="mail"){m.innerHTML="<h2>Письма и вопросы</h2><pre>"+esc(D.pisma.join("\n"))+"</pre>"}
  else if(tab==="files"){m.innerHTML="<h2>Файлы</h2>"+FILES.map(f=>`<div class="file"><div><b>${esc(f[0])}</b><br><small>${esc(f[1])}</small></div><a class="btn" href="${encodeURIComponent(f[0])}" download>Скачать</a></div>`).join("")}
