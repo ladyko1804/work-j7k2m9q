@@ -123,6 +123,12 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
     <button class="btn-del" id="closeRules" style="border-color:#ddd;color:#444">Закрыть</button>
   </div>
 </div></div>
+<div class="sheet" id="prep"><div class="box">
+  <h3 id="prepTitle">Подготовка к встрече</h3>
+  <div class="muted" style="margin-bottom:8px">Коротко: что сказать о себе, что спросят и что спросить вам.</div>
+  <div id="prepBody"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn-del" id="prepClose" style="border-color:#ddd;color:#444;flex:1">Закрыть</button></div>
+</div></div>
 <div class="sheet" id="modal"><div class="box">
   <h3>Правки для агента</h3>
   <p class="muted">Скопируй и вставь в чат — я внесу и обновлю ленту.</p>
@@ -132,7 +138,7 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
 <script>
 var D=null, tab="all", q="";
 var S=JSON.parse(localStorage.getItem("feed_v3")||"{}");
-S.fav=S.fav||{}; S.hide=S.hide||{}; S.notes=S.notes||{}; S.applied=S.applied||{}; S.rules=S.rules||[]; S.over=S.over||{};
+S.fav=S.fav||{}; S.hide=S.hide||{}; S.notes=S.notes||{}; S.applied=S.applied||{}; S.rules=S.rules||[]; S.over=S.over||{}; S.stage=S.stage||{};
 S.f=Object.assign({min:0,score:0,sort:"score",show:false},S.f||{});
 S.w=Object.assign({tasks:40,skills:30,cond:20,risk:10},S.w||{});
 function save(){localStorage.setItem("feed_v3",JSON.stringify(S))}
@@ -168,8 +174,9 @@ function items(){
 }
 function badgeClass(sc){return sc>=80?"g":(sc>=60?"y":"r")}
 function card(v){
-  var fav=!!S.fav[v.id], app=!!S.applied[v.id], hid=!!S.hide[v.id], sc=score(v);
+  var fav=!!S.fav[v.id], app=S.stage[v.id]||(S.applied[v.id]?"откликнулась":""), hid=!!S.hide[v.id], sc=score(v);
   var sub=[]; if(v.date) sub.push(esc(v.date)); if(v.rating) sub.push("hh "+esc(v.rating));
+  if(v.pay) sub.push(esc(v.pay)); if(v.contract) sub.push("оформление: "+esc(v.contract)); if(v.dms) sub.push("ДМС");
   var p=v.parts||{tasks:0,skills:0,cond:0,risk:0};
   var bd='<div class="bd" data-bd="'+v.id+'">'+
     '<div class="line"><span>Задачи</span><div class="bar"><i style="width:'+p.tasks+'%"></i></div><span class="num">'+p.tasks+'</span></div>'+
@@ -184,8 +191,11 @@ function card(v){
    '<button class="badge '+badgeClass(sc)+'" data-act="score">'+ (sc>=80?"🟢":(sc>=60?"🟡":"🔴")) +' '+sc+'/100</button>'+ bd +
    '<div class="txt clamp">'+esc(v.full||v.short).replace(/\n/g,"<br>")+'</div>'+
    '<button class="more" data-act="more">развернуть</button>'+
+   (v.stops&&v.stops.length?'<div class="sub" style="color:#a83232">стоп-фактор: '+esc(v.stops.join(", "))+'</div>':'')+
+   (v.gaps&&v.gaps.length?'<div class="sub" style="color:#8a6415">не хватает: '+esc(v.gaps.join(", "))+'</div>':'')+
    '<div class="acts"><a class="btn-open" href="'+esc(v.link)+'" target="_blank" rel="noopener">Открыть</a>'+
-   '<button class="btn-app '+(app?"on":"")+'" data-act="app">'+(app?"Уже откликнулась":"Откликнулась")+'</button>'+
+   '<button class="btn-app '+(app?"on":"")+'" data-act="app">'+(app?("Стадия: "+esc(app)):"Откликнулась")+'</button>'+
+   '<button class="btn-app" data-act="prep">Подготовка</button>'+
    (hid?'':'<button class="btn-del" data-act="del">Удалить</button>')+'</div>'+
    '<div class="delbox" style="display:none"><div class="chips">'+
    ['не мой профиль','низкая зп','касса','репетиторство','разъезды','ночные','продажи','нестабильно'].map(function(c){return '<button class="chip" data-act="chip">'+c+'</button>'}).join('')+
@@ -218,7 +228,7 @@ function logHTML(){
   var lines=[];
   (D.feed||[]).forEach(function(v){
     if(S.hide[v.id]) lines.push("✕ "+v.title+(S.over[v.id]?" [скор завышен]":"")+(S.notes[v.id]?" — "+S.notes[v.id]:""));
-    if(S.applied[v.id]) lines.push("✓ отклик: "+v.title);
+    if(S.stage[v.id]||S.applied[v.id]) lines.push("✓ "+(S.stage[v.id]||"отклик")+": "+v.title);
   });
   return lines.length?lines.map(function(x){return '<div class="logline">'+esc(x)+'</div>'}).join(""):'<div class="muted">пока пусто</div>';
 }
@@ -228,7 +238,12 @@ function bind(){
     var st=c.querySelector('[data-act="fav"]'); if(st) st.onclick=function(){S.fav[id]=!S.fav[id];save();render()};
     var mr=c.querySelector('[data-act="more"]'); if(mr) mr.onclick=function(){var t=c.querySelector(".txt");var cl=t.classList.toggle("clamp");this.textContent=cl?"развернуть":"свернуть"};
     var sb=c.querySelector('[data-act="score"]'); if(sb) sb.onclick=function(){var b=c.querySelector(".bd");b.style.display=b.style.display==="block"?"none":"block"};
-    var ap=c.querySelector('[data-act="app"]'); if(ap) ap.onclick=function(){S.applied[id]=!S.applied[id];save();render();if(S.applied[id])toast("Отмечено: откликнулась")};
+    var ap=c.querySelector('[data-act="app"]'); if(ap) ap.onclick=function(){
+      var order=["","откликнулась","ответили","встреча","оффер"];
+      var cur=S.stage[id]||(S.applied[id]?"откликнулась":""); var nx=order[(order.indexOf(cur)+1)%order.length];
+      if(nx){S.stage[id]=nx;S.applied[id]=true}else{S.stage[id]="";S.applied[id]=false}
+      save();render();if(nx)toast("Стадия: "+nx)};
+    var pp=c.querySelector('[data-act="prep"]'); if(pp) pp.onclick=function(){openPrep(id)};
     var dl=c.querySelector('[data-act="del"]'); if(dl) dl.onclick=function(){c.querySelector(".delbox").style.display="block";c.querySelector(".delbox textarea").focus()};
     var cn=c.querySelector('[data-act="cancel"]'); if(cn) cn.onclick=function(){c.querySelector(".delbox").style.display="none"};
     c.querySelectorAll('[data-act="chip"]').forEach(function(ch){ch.onclick=function(){
@@ -248,7 +263,7 @@ function digest(){
   if(S.rules.length) lines.push("Новые правила: "+S.rules.join("; "));
   (D.feed||[]).forEach(function(v){
     if(S.hide[v.id]){var n=S.notes[v.id];lines.push(v.title+" ("+v.company+") → удалить"+(S.over[v.id]?" [скор завышен]":"")+(n?"; решение: "+n:""))}
-    else if(S.applied[v.id]) lines.push(v.title+" ("+v.company+") → откликнулась");
+    else if(S.stage[v.id]||S.applied[v.id]) lines.push(v.title+" ("+v.company+") → "+(S.stage[v.id]||"откликнулась"));
     else if(S.fav[v.id]) lines.push(v.title+" ("+v.company+") → в избранное");
   });
   return lines.join("\n");
@@ -288,6 +303,21 @@ document.getElementById("fshow").onchange=function(e){S.f.show=e.target.checked;
 document.getElementById("bRefresh").onclick=function(){load(function(){toast("Лента обновлена")})};
 document.getElementById("tAll").onclick=function(){tab="all";render()};
 document.getElementById("tFav").onclick=function(){tab="fav";render()};
+function openPrep(id){
+  var v=(D.feed||[]).filter(function(x){return x.id===id})[0]; if(!v)return;
+  var p=v.prep||{expect:[],ask:[],star:[],about:""};
+  document.getElementById("prepTitle").textContent=v.title;
+  document.getElementById("prepBody").innerHTML=
+    '<div class="rule"><b>О себе за 2 минуты</b><span>'+esc(p.about)+'</span></div>'+
+    '<h3 style="margin:14px 0 6px">Что скажете о себе</h3>'+
+    p.star.map(function(s){return '<div class="rule"><span>• '+esc(s)+'</span></div>'}).join("")+
+    '<h3 style="margin:14px 0 6px">Что могут спросить</h3>'+
+    p.expect.map(function(s){return '<div class="rule"><b>'+esc(s)+'</b></div>'}).join("")+
+    '<h3 style="margin:14px 0 6px">Что спросить вам</h3>'+
+    p.ask.map(function(s){return '<div class="rule"><span>• '+esc(s)+'</span></div>'}).join("");
+  document.getElementById("prep").classList.add("on");
+}
+document.getElementById("prepClose").onclick=function(){document.getElementById("prep").classList.remove("on")};
 setW("wt","tasks"); setW("ws","skills"); setW("wc","cond"); setW("wr","risk");
 </script>
 </body>
