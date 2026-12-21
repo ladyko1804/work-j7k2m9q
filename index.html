@@ -180,7 +180,7 @@ function items(){
 function badgeClass(sc){return sc>=80?"g":(sc>=60?"y":"r")}
 function card(v){
   var fav=!!S.fav[v.id], seen=!!S.seen[v.id], app=S.stage[v.id]||(S.applied[v.id]?"откликнулась":""), hid=!!S.hide[v.id], sc=score(v);
-  var sub=[]; if(v.date) sub.push(esc(v.date)); if(v.rating) sub.push("hh "+esc(v.rating));
+  var sub=[]; if(v.checked) sub.push("проверено "+esc(v.checked)); else if(v.date) sub.push(esc(v.date)); if(v.rating) sub.push("hh "+esc(v.rating));
   if(v.pay) sub.push(esc(v.pay)); if(v.contract) sub.push("оформление: "+esc(v.contract)); if(v.dms) sub.push("ДМС");
   var p=v.parts||{tasks:0,skills:0,cond:0,risk:0};
   var bd='<div class="bd" data-bd="'+v.id+'">'+
