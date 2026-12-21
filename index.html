@@ -202,9 +202,7 @@ function card(v){
    '<button class="btn-app '+(app?"on":"")+'" data-act="app">'+(app?("Стадия: "+esc(app)):"Откликнулась")+'</button>'+
    '<button class="btn-app" data-act="prep">Подготовка</button>'+
    (hid?'':'<button class="btn-del" data-act="del">Удалить</button>')+'</div>'+
-   '<div class="delbox" style="display:none"><div class="chips">'+
-   ['не мой профиль','низкая зп','касса','репетиторство','разъезды','ночные','продажи','нестабильно'].map(function(c){return '<button class="chip" data-act="chip">'+c+'</button>'}).join('')+
-   '</div><textarea placeholder="Почему удаляем? (коммент для агента)"></textarea>'+
+   '<div class="delbox" style="display:none"><textarea placeholder="Почему удаляем? (коммент для агента)"></textarea>'+
    '<label class="fakecheck"><input type="checkbox" data-act="over"> Скор был завышен — пересчитай</label>'+
    '<div class="row"><button class="ok" data-act="confirm">Подтвердить</button><button class="no" data-act="cancel">Отмена</button></div></div>'+
   '</div>';
@@ -255,8 +253,6 @@ function bind(){
     var pp=c.querySelector('[data-act="prep"]'); if(pp) pp.onclick=function(){openPrep(id)};
     var dl=c.querySelector('[data-act="del"]'); if(dl) dl.onclick=function(){c.querySelector(".delbox").style.display="block";c.querySelector(".delbox textarea").focus()};
     var cn=c.querySelector('[data-act="cancel"]'); if(cn) cn.onclick=function(){c.querySelector(".delbox").style.display="none"};
-    c.querySelectorAll('[data-act="chip"]').forEach(function(ch){ch.onclick=function(){
-      var ta=c.querySelector(".delbox textarea"); ta.value=(ta.value?ta.value+"; ":"")+ch.textContent; ta.focus();}});
     var ok=c.querySelector('[data-act="confirm"]');
     if(ok) ok.onclick=function(){
       var note=c.querySelector(".delbox textarea").value.trim();
