@@ -33,8 +33,10 @@ h1{margin:0;font-size:18px;font-weight:700}
 .top h2{margin:0;font-size:16.5px;line-height:1.3;flex:1}
 .star{background:none;border:0;font-size:22px;line-height:1;padding:2px 4px;color:#c9c4b6}
 .star.on{color:var(--gold)}
-.eye{background:none;border:0;font-size:18px;line-height:1;padding:2px 4px;color:#c9c4b6}
+.eye{background:none;border:0;line-height:0;padding:3px 4px;color:#b9b4a6}
+.eye svg{display:block}
 .eye.on{color:var(--green)}
+.eye.on .pupil{fill:currentColor}
 .badge{display:inline-block;border:0;border-radius:20px;padding:4px 10px;font-size:12.5px;font-weight:700;margin:2px 0 4px}
 .badge.g{background:#dcf0e2;color:#1b6b3a}
 .badge.y{background:#fbf0d0;color:#8a6415}
@@ -91,7 +93,7 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
 <header>
   <div class="hrow"><h1>Работа</h1><span class="cnt" id="cnt"></span>
     <span class="ico"><button id="bSearch" title="Поиск">🔍</button><button id="bRules" title="Правила">🤖</button></span></div>
-  <div class="seg"><button id="tAll">Все</button><button id="tFav">⭐ Избранное <span id="favN"></span></button><button id="tSeen">👁 Посмотреть <span id="seenN"></span></button></div>
+  <div class="seg"><button id="tAll">Все</button><button id="tFav">⭐ Избранное <span id="favN"></span></button><button id="tSeen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M1.5 12S5.3 5.5 12 5.5 22.5 12 22.5 12 18.7 18.5 12 18.5 1.5 12 1.5 12Z"/><circle class="pupil" cx="12" cy="12" r="3" fill="none"/></svg>Посмотреть <span id="seenN"></span></button></div>
 </header>
 <div class="wrap">
   <div class="search" id="searchWrap" style="display:none"><input id="q" placeholder="Поиск по названию и компании"></div>
@@ -188,7 +190,7 @@ function card(v){
     '<div class="line"><span>Риски</span><div class="bar"><i style="width:'+p.risk+'%"></i></div><span class="num">'+p.risk+'</span></div>'+
     '<div class="why">Почему не 100: '+esc(v.why||"всё совпадает")+'</div></div>';
   return '<div class="card" data-id="'+v.id+'" style="'+(hid?'opacity:.55':'')+'">'+
-   '<div class="top"><h2>'+esc(v.title)+'</h2><button class="eye '+(seen?"on":"")+'" data-act="eye" title="Посмотрела">👁</button><button class="star '+(fav?"on":"")+'" data-act="fav">'+(fav?"★":"☆")+'</button></div>'+
+   '<div class="top"><h2>'+esc(v.title)+'</h2><button class="eye '+(seen?"on":"")+'" data-act="eye" title="Посмотрела"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.3 5.5 12 5.5 22.5 12 22.5 12 18.7 18.5 12 18.5 1.5 12 1.5 12Z"/><circle class="pupil" cx="12" cy="12" r="3" fill="none"/></svg></button><button class="star '+(fav?"on":"")+'" data-act="fav">'+(fav?"★":"☆")+'</button></div>'+
    '<div class="meta">'+esc(v.company)+' · <span class="money">'+esc(v.money)+'</span></div>'+
    (sub.length?'<div class="sub">'+sub.join(" · ")+'</div>':'')+
    '<button class="badge '+badgeClass(sc)+'" data-act="score">'+ (sc>=80?"🟢":(sc>=60?"🟡":"🔴")) +' '+sc+'/100</button>'+ bd +
