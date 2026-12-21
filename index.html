@@ -129,6 +129,11 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
     <button class="btn-del" id="closeRules" style="border-color:#ddd;color:#444">Закрыть</button>
   </div>
 </div></div>
+<div class="sheet" id="chksheet"><div class="box">
+  <h3>Проверить компанию</h3>
+  <div id="chkBody"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn-del" id="chkClose" style="border-color:#ddd;color:#444;flex:1">Закрыть</button></div>
+</div></div>
 <div class="sheet" id="prep"><div class="box">
   <h3 id="prepTitle">Подготовка к встрече</h3>
   <div class="muted" style="margin-bottom:8px">Коротко: что сказать о себе, что спросят и что спросить вам.</div>
@@ -204,6 +209,7 @@ function card(v){
    '<div class="acts"><a class="btn-open" href="'+esc(v.link)+'" target="_blank" rel="noopener">Открыть</a>'+
    '<button class="btn-app '+(app?"on":"")+'" data-act="app">'+(app?("Стадия: "+esc(app)):"Откликнулась")+'</button>'+
    '<button class="btn-app" data-act="prep">Подготовка</button>'+
+   '<button class="btn-app" data-act="chk">Проверить компанию</button>'+
    (hid?'':'<button class="btn-del" data-act="del">Удалить</button>')+'</div>'+
    '<div class="delbox" style="display:none"><textarea placeholder="Почему удаляем? (коммент для агента)"></textarea>'+
    '<label class="fakecheck"><input type="checkbox" data-act="over"> Скор был завышен — пересчитай</label>'+
@@ -287,6 +293,7 @@ function bind(){
       if(nx){S.stage[id]=nx;S.applied[id]=true}else{S.stage[id]="";S.applied[id]=false}
       save();render();if(nx)toast("Стадия: "+nx)};
     var pp=c.querySelector('[data-act="prep"]'); if(pp) pp.onclick=function(){openPrep(id)};
+    var chb=c.querySelector('[data-act="chk"]'); if(chb) chb.onclick=function(){openChk(id)};
     var dl=c.querySelector('[data-act="del"]'); if(dl) dl.onclick=function(){c.querySelector(".delbox").style.display="block";c.querySelector(".delbox textarea").focus()};
     var cn=c.querySelector('[data-act="cancel"]'); if(cn) cn.onclick=function(){c.querySelector(".delbox").style.display="none"};
     var ok=c.querySelector('[data-act="confirm"]');
@@ -363,6 +370,26 @@ function openPrep(id){
   document.getElementById("prep").classList.add("on");
 }
 document.getElementById("prepClose").onclick=function(){document.getElementById("prep").classList.remove("on")};
+function openChk(id){
+  var v=(D.feed||[]).filter(function(x){return x.id===id})[0]; if(!v)return;
+  var name=(v.company||"").replace(/[«»"]/g," ").trim();
+  var q=encodeURIComponent(name);
+  var htm="<div class='rule'><b>"+esc(v.company||"")+"</b>";
+  if(v.inn) htm+="<div class='sub'>ИНН "+esc(v.inn)+(v.reg?" · зарегистрировано "+esc(v.reg):"")+(v.dir?"<br>"+esc(v.dir):"")+"</div>";
+  htm+="</div>";
+  htm+="<div class='rule'><span>Проверить в открытых источниках:</span>"+
+   "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://egrul.nalog.ru/index.html'>ЕГРЮЛ ФНС</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://pb.nalog.ru/search.html?mode=quick&query="+q+"'>Прозрачный бизнес</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://www.google.com/search?q="+q+"+%D0%BE%D1%82%D0%B7%D1%8B%D0%B2%D1%8B+%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2'>Отзывы</a>"+
+   "</div></div>"+
+   "<div class='rule'><span>Чтобы внести ИНН и дату регистрации прямо в карточку — скопируй название и пришли мне в чат: проверю и впишу.</span>"+
+   "<div style='margin-top:8px'><button class='btn-app' id='chkCopy'>Скопировать название</button></div></div>";
+  document.getElementById("chkBody").innerHTML=htm;
+  document.getElementById("chksheet").classList.add("on");
+  var b=document.getElementById("chkCopy"); if(b) b.onclick=function(){navigator.clipboard.writeText(v.company||"");toast("Название скопировано")};
+}
+document.getElementById("chkClose").onclick=function(){document.getElementById("chksheet").classList.remove("on")};
 setW("wt","tasks"); setW("ws","skills"); setW("wc","cond"); setW("wr","risk");
 </script>
 </body>
