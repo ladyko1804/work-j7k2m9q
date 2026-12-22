@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Работа</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1f5c3a">
 <style>
 :root{--bg:#f4f3ee;--card:#fff;--ink:#1b1b1b;--muted:#6b6b6b;--line:#e3dfd5;--green:#1f5c3a;--red:#a83232;--gold:#c9962a}
@@ -391,6 +393,7 @@ function openChk(id){
 }
 document.getElementById("chkClose").onclick=function(){document.getElementById("chksheet").classList.remove("on")};
 setW("wt","tasks"); setW("ws","skills"); setW("wc","cond"); setW("wr","risk");
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});}
 </script>
 </body>
 </html>
