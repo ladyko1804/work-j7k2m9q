@@ -97,7 +97,7 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
 <header>
   <div class="hrow"><h1>Работа</h1><span class="cnt" id="cnt"></span>
     <span class="ico"><button id="bSearch" title="Поиск">🔍</button><button id="bRules" title="Правила">🤖</button></span></div>
-  <div class="seg"><button id="tAll">Все</button><button id="tFav">⭐ Избранное <span id="favN"></span></button><button id="tSeen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M1.5 12S5.3 5.5 12 5.5 22.5 12 22.5 12 18.7 18.5 12 18.5 1.5 12 1.5 12Z"/><circle class="pupil" cx="12" cy="12" r="3" fill="none"/></svg>Посмотреть <span id="seenN"></span></button><button id="tTeams">CX UX</button><button id="tCourse">🎓 Курс QA</button><button id="tDel">🗑 Удалённые</button><button id="tAdm">Администратор</button><button id="tSites">🔗 Сайты</button></div>
+  <div class="seg"><button id="tAll">Все</button><button id="tFav">⭐ Избранное <span id="favN"></span></button><button id="tSeen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M1.5 12S5.3 5.5 12 5.5 22.5 12 22.5 12 18.7 18.5 12 18.5 1.5 12 1.5 12Z"/><circle class="pupil" cx="12" cy="12" r="3" fill="none"/></svg>Посмотреть <span id="seenN"></span></button><button id="tTeams">CX UX</button><button id="tCourse">🎓 Курс QA</button><button id="tDel">🗑 Удалённые</button><button id="tAdm">Администратор</button><button id="tSites">🔗 Сайты</button><button id="tCheck">🕵 Проверка</button></div>
 </header>
 <div class="wrap">
   <div class="search" id="searchWrap" style="display:none"><input id="q" placeholder="Поиск по названию и компании"></div>
@@ -234,6 +234,20 @@ function render(){
   document.getElementById("fscore").value=S.f.score||"";
   document.getElementById("fsort").value=S.f.sort||"score";
   document.getElementById("fshow").checked=!!S.f.show;
+  if(tab==="check"){ var CC=D.check_sites||[], BB=D.companies_black||[];
+    var hh2='<h3 style="margin:6px 4px 8px">Сервисы проверки работодателя</h3>'+CC.map(function(x){
+      return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px">'+
+        '<b style="flex:1;font-size:16px">'+esc(x.name)+'</b>'+
+        '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" title="Открыть" style="text-decoration:none;background:var(--green);color:#fff;border-radius:8px;padding:4px 9px;font-size:15px;line-height:1">→</a></div>'+
+        '<div class="sub" style="margin-top:5px">'+esc(x.desc)+'</div></div>';}).join('');
+    hh2+='<h3 style="margin:16px 4px 8px">Чёрный список компаний</h3>'+(BB.length?BB.map(function(x){
+      return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px">'+
+        '<b style="flex:1;font-size:16px">'+esc(x.name)+'</b>'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener" style="text-decoration:none;background:#a83232;color:#fff;border-radius:8px;padding:4px 9px">→</a>':'')+'</div>'+
+        '<div class="sub" style="margin-top:5px">'+esc(x.why||"")+(x.date?' · '+esc(x.date):'')+'</div></div>';}).join('')
+      :'<p class="empty">Пока пусто. Компания попадает сюда только после проверки и с твоего согласия — с причиной.</p>');
+    document.getElementById("feed").innerHTML=hh2+'<p class="empty">Порядок: сначала смотришь вакансию; если заинтересовала — жмёшь «Проверить компанию», я прогоняю по пунктам и приношу заключение. Совсем плохих — в чёрный список, но только спросив тебя.</p>';
+    document.getElementById("tCheck").className="on"; return; }
+  document.getElementById("tCheck").className="";
   if(tab==="sites"){ var SS=D.sites||[];
     document.getElementById("feed").innerHTML=(SS.map(function(x){
       return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px">'+
@@ -379,6 +393,7 @@ document.getElementById("tCourse").onclick=function(){tab="course";render()};
 document.getElementById("tDel").onclick=function(){tab="deleted";render()};
 document.getElementById("tAdm").onclick=function(){tab="admin";render()};
 document.getElementById("tSites").onclick=function(){tab="sites";render()};
+document.getElementById("tCheck").onclick=function(){tab="check";render()};
 function openPrep(id){
   var v=(D.feed||[]).filter(function(x){return x.id===id})[0]; if(!v)return;
   var p=v.prep||{expect:[],ask:[],star:[],about:""};
