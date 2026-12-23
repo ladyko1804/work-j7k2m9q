@@ -1,5 +1,5 @@
 /* Работа — офлайн-кэш. Сеть важнее кэша: свежие данные приходят с сервера. */
-var CACHE = 'work-v9';
+var CACHE = 'work-v10';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
