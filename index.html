@@ -133,6 +133,12 @@ details.grp>summary{font-size:13.5px;font-weight:700;color:var(--green);padding:
     <button class="btn-del" id="closeRules" style="border-color:#ddd;color:#444">Закрыть</button>
   </div>
 </div></div>
+<div class="sheet" id="copysheet"><div class="box">
+  <h3>Скопируй строку</h3>
+  <div class="muted" style="margin-bottom:8px">Нажми на поле, чтобы выделить, потом «Копировать».</div>
+  <textarea id="copyArea" rows="4" style="width:100%;font-size:15px"></textarea>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn-open" id="copyBtn" style="border:0;flex:1">Копировать</button><button class="btn-del" id="copyClose" style="border-color:#ddd;color:#444;flex:1">Закрыть</button></div>
+</div></div>
 <div class="sheet" id="chksheet"><div class="box">
   <h3>Проверить компанию</h3>
   <div id="chkBody"></div>
@@ -160,6 +166,21 @@ function save(){localStorage.setItem("feed_v3",JSON.stringify(S))}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function moneyNum(s){var m=String(s||"").match(/\d[\d\s\u202f]{2,}/g);if(!m)return 0;return Math.max.apply(null,m.map(function(x){return parseInt(x.replace(/\D/g,"")||0,10)}))}
 function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(window._tt);window._tt=setTimeout(function(){el.classList.remove("on")},2600)}
+
+function copyText(t,msg){
+  function fb(){
+    var ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.top="0"; ta.style.left="0"; document.body.appendChild(ta);
+    ta.focus(); ta.select(); var ok=false; try{ok=document.execCommand("copy")}catch(e){} document.body.removeChild(ta);
+    if(ok){toast(msg||"Скопировано")} else {showCopy(t)}
+  }
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){toast(msg||"Скопировано")},fb); return; } }catch(e){}
+  fb();
+}
+function showCopy(t){
+  var a=document.getElementById("copyArea"); a.value=t; document.getElementById("copysheet").classList.add("on"); a.focus(); a.select();
+}
+document.getElementById("copyBtn").onclick=function(){var a=document.getElementById("copyArea"); a.focus(); a.select(); var ok=false; try{ok=document.execCommand("copy")}catch(e){} toast(ok?"Скопировано":"Выдели вручную и скопируй")};
+document.getElementById("copyClose").onclick=function(){document.getElementById("copysheet").classList.remove("on")};
 function score(v){
   if(!v.parts) return v.score||0;
   var w=S.w, sum=(+w.tasks)+(+w.skills)+(+w.cond)+(+w.risk)||100;
@@ -243,6 +264,14 @@ function render(){
   document.getElementById("fscore").value=S.f.score||"";
   document.getElementById("fsort").value=S.f.sort||"score";
   document.getElementById("fshow").checked=!!S.f.show;
+  if(tab==="cx"){ var arr=items(); var seenC={}, groups=[];
+    arr.forEach(function(v){ var k=(v.company||"—"); if(seenC[k]==null){seenC[k]=groups.length; groups.push({company:k, about:v.about||"", jobs:[]});} groups[seenC[k]].jobs.push(v); });
+    var hx='<p class="empty" style="margin:2px 4px 10px">Работодатели, которых ты отметила кнопкой CXUX. Нажми её на вакансии — компания появится здесь.</p>'+(groups.length?groups.map(function(g){
+      return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">'+esc(g.company)+'</b></div>'+
+        '<div class="sub" style="margin-top:5px">'+(g.about?esc(g.about):'<span style="color:#8a6415">Чем занимается компания — не знаю, скажи и я впишу.</span>')+'</div>'+
+        g.jobs.map(function(j){ return '<div style="margin-top:8px"><a class="btn-open" style="display:inline-block;text-decoration:none;padding:6px 10px" href="'+esc(j.link)+'" target="_blank" rel="noopener">Открыть вакансию</a> <span class="sub" style="margin-left:6px">'+esc(j.title)+'</span></div>'; }).join('')+
+        '</div>';}).join(''):'<p class="empty">Пока пусто.</p>');
+    document.getElementById("feed").innerHTML=hx; document.getElementById("tCx").className="on"; return; }
   if(tab==="check"){ var CC=D.check_sites||[], BB=D.companies_black||[];
     var hh2='<h3 style="margin:6px 4px 8px">Сервисы проверки работодателя</h3>'+CC.map(function(x){
       return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px">'+
@@ -343,7 +372,7 @@ function bind(){
     var smb=c.querySelector('[data-act="sim"]'); if(smb) smb.onclick=function(){
       var vv=((D.feed||[]).concat(D.admin||[])).filter(function(x){return x.id===id})[0]||{};
       var t="Ищи похожую вакансию: "+vv.title+" — "+(vv.company||"")+(vv.money?" — "+vv.money:"")+(vv.link?" — "+vv.link:"")+"\nПочему понравилась: ";
-      navigator.clipboard.writeText(t).then(function(){toast("Скопировано — вставь в чат и допиши, что понравилось")},function(){prompt("Скопируй и пришли в чат:",t)});
+      copyText(t,"Скопировано — вставь в чат и допиши, что понравилось");
     };
     var dl=c.querySelector('[data-act="del"]'); if(dl) dl.onclick=function(){c.querySelector(".delbox").style.display="block";c.querySelector(".delbox textarea").focus()};
     var cn=c.querySelector('[data-act="cancel"]'); if(cn) cn.onclick=function(){c.querySelector(".delbox").style.display="none"};
@@ -458,10 +487,10 @@ function openChk(id){
    "<div style='margin-top:8px;display:flex;gap:8px;flex-wrap:wrap'><button class='btn-app' id='chkFull'>Проверить полностью</button><button class='btn-app' id='chkCopy'>Скопировать название</button></div></div>";
   document.getElementById("chkBody").innerHTML=htm;
   document.getElementById("chksheet").classList.add("on");
-  var b=document.getElementById("chkCopy"); if(b) b.onclick=function(){navigator.clipboard.writeText(v.company||"");toast("Название скопировано")};
+  var b=document.getElementById("chkCopy"); if(b) b.onclick=function(){copyText(v.company||"","Название скопировано")};
   var f=document.getElementById("chkFull"); if(f) f.onclick=function(){
     var t="Проверь компанию полностью: "+(v.company||"")+(v.inn?" (ИНН "+v.inn+")":"")+" — вакансия «"+(v.title||"")+"»"+(v.link?" — "+v.link:"");
-    navigator.clipboard.writeText(t).then(function(){toast("Скопировано — вставь в чат")},function(){prompt("Скопируй и пришли в чат:",t)});
+    copyText(t,"Скопировано — вставь в чат");
   };
 }
 document.getElementById("chkClose").onclick=function(){document.getElementById("chksheet").classList.remove("on")};
