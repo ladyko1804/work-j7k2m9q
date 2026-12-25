@@ -410,19 +410,35 @@ function openPrep(id){
 }
 document.getElementById("prepClose").onclick=function(){document.getElementById("prep").classList.remove("on")};
 function openChk(id){
-  var v=(D.feed||[]).filter(function(x){return x.id===id})[0]; if(!v)return;
+  var all=(D.feed||[]).concat(D.admin||[]);
+  var v=all.filter(function(x){return x.id===id})[0]; if(!v)return;
   var name=(v.company||"").replace(/[«»"]/g," ").trim();
   var q=encodeURIComponent(name);
+  var idq=encodeURIComponent(v.inn||name);
   var htm="<div class='rule'><b>"+esc(v.company||"")+"</b>";
-  if(v.inn) htm+="<div class='sub'>ИНН "+esc(v.inn)+(v.reg?" · зарегистрировано "+esc(v.reg):"")+(v.dir?"<br>"+esc(v.dir):"")+"</div>";
+  if(v.inn){
+    htm+="<div class='sub' style='margin-top:4px'>ИНН "+esc(v.inn)+(v.reg?" · зарегистрировано "+esc(v.reg):"")+(v.region?" · "+esc(v.region):"")+"</div>";
+    if(v.dir) htm+="<div class='sub'>"+esc(v.dir)+"</div>";
+  } else if(v.chk_note){
+    htm+="<div class='sub' style='margin-top:4px;color:#8a6415'>"+esc(v.chk_note)+"</div>";
+  } else {
+    htm+="<div class='sub' style='margin-top:4px;color:#8a6415'>В ЕГРЮЛ по названию не нашёл — возможно, ИП, бренд или другая форма. Уточни название юрлица у работодателя.</div>";
+  }
   htm+="</div>";
-  htm+="<div class='rule'><span>Проверить в открытых источниках:</span>"+
+  htm+="<div class='rule'><span>Проверить дальше:</span>"+
    "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'>"+
-   "<a class='btn-open' target='_blank' rel='noopener' href='https://egrul.nalog.ru/index.html'>ЕГРЮЛ ФНС</a>"+
-   "<a class='btn-open' target='_blank' rel='noopener' href='https://pb.nalog.ru/search.html?mode=quick&query="+q+"'>Прозрачный бизнес</a>"+
-   "<a class='btn-open' target='_blank' rel='noopener' href='https://www.google.com/search?q="+q+"+%D0%BE%D1%82%D0%B7%D1%8B%D0%B2%D1%8B+%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2'>Отзывы</a>"+
-   "</div></div>"+
-   "<div class='rule'><span>Чтобы внести ИНН и дату регистрации прямо в карточку — скопируй название и пришли мне в чат: проверю и впишу.</span>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://pb.nalog.ru/search.html?mode=quick&query="+idq+"'>Прозрачный бизнес</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://fssp.gov.ru/iss/ip'>ФССП: долги</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://kad.arbitr.ru'>Суды</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://egrul.nalog.ru/index.html'>ЕГРЮЛ</a>"+
+   "</div></div>";
+  htm+="<div class='rule'><span>Отзывы сотрудников:</span>"+
+   "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px'>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://yandex.ru/search/?text="+q+"+%D0%BE%D1%82%D0%B7%D1%8B%D0%B2%D1%8B+%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2'>Отзывы (Яндекс)</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://yandex.ru/search/?text=site%3Aantijob.pro+"+q+"'>Antijob</a>"+
+   "<a class='btn-open' target='_blank' rel='noopener' href='https://www.rusprofile.ru/search?query="+idq+"'>Rusprofile</a>"+
+   "</div></div>";
+  htm+="<div class='rule'><span>Нужно проверить глубже или внести в чёрный список — напиши мне в чат название, я проверю и добавлю с причиной.</span>"+
    "<div style='margin-top:8px'><button class='btn-app' id='chkCopy'>Скопировать название</button></div></div>";
   document.getElementById("chkBody").innerHTML=htm;
   document.getElementById("chksheet").classList.add("on");
