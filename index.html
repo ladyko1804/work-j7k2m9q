@@ -265,10 +265,11 @@ function render(){
   document.getElementById("fsort").value=S.f.sort||"score";
   document.getElementById("fshow").checked=!!S.f.show;
   if(tab==="cx"){ var arr=items(); var seenC={}, groups=[];
-    arr.forEach(function(v){ var k=(v.company||"—"); if(seenC[k]==null){seenC[k]=groups.length; groups.push({company:k, about:v.about||"", jobs:[]});} groups[seenC[k]].jobs.push(v); });
+    arr.forEach(function(v){ var k=(v.company||"—"); if(seenC[k]==null){seenC[k]=groups.length; groups.push({company:k, about:v.about||"", long:v.about_long||"", emp:v.employer_url||"", jobs:[]});} groups[seenC[k]].jobs.push(v); });
     var hx='<p class="empty" style="margin:2px 4px 10px">Работодатели, которых ты отметила кнопкой CXUX. Нажми её на вакансии — компания появится здесь.</p>'+(groups.length?groups.map(function(g){
       return '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">'+esc(g.company)+'</b></div>'+
-        '<div class="sub" style="margin-top:5px">'+(g.about?esc(g.about):'<span style="color:#8a6415">Чем занимается компания — не знаю, скажи и я впишу.</span>')+'</div>'+
+        (g.long?'<div class="sub" style="margin-top:5px">'+esc(g.long.slice(0,420))+(g.long.length>420?"…":"")+'</div>':(g.about?'<div class="sub" style="margin-top:5px">'+esc(g.about)+'</div>':'<div class="sub" style="margin-top:5px;color:#8a6415">Чем занимается компания — не знаю, скажи и я впишу.</div>'))+
+        (g.emp?'<div style="margin-top:6px"><a href="'+esc(g.emp)+'" target="_blank" rel="noopener" style="color:#2f5d44;font-size:13px">Страница работодателя на hh →</a></div>':'')+
         g.jobs.map(function(j){ return '<div style="margin-top:8px"><a class="btn-open" style="display:inline-block;text-decoration:none;padding:6px 10px" href="'+esc(j.link)+'" target="_blank" rel="noopener">Открыть вакансию</a> <span class="sub" style="margin-left:6px">'+esc(j.title)+'</span></div>'; }).join('')+
         '</div>';}).join(''):'<p class="empty">Пока пусто.</p>');
     document.getElementById("feed").innerHTML=hx; document.getElementById("tCx").className="on"; return; }
