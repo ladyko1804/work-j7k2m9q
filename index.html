@@ -444,11 +444,15 @@ function openChk(id){
    "<a class='btn-open' target='_blank' rel='noopener' href='https://yandex.ru/search/?text=site%3Aantijob.pro+"+q+"'>Antijob</a>"+
    "<a class='btn-open' target='_blank' rel='noopener' href='https://www.rusprofile.ru/search?query="+idq+"'>Rusprofile</a>"+
    "</div></div>";
-  htm+="<div class='rule'><span>Нужно проверить глубже или внести в чёрный список — напиши мне в чат название, я проверю и добавлю с причиной.</span>"+
-   "<div style='margin-top:8px'><button class='btn-app' id='chkCopy'>Скопировать название</button></div></div>";
+  htm+="<div class='rule'><span>Проверю эту компанию целиком — суды, долги, отзывы сотрудников — и дам вердикт. Нажми, потом вставь строку в чат.</span>"+
+   "<div style='margin-top:8px;display:flex;gap:8px;flex-wrap:wrap'><button class='btn-app' id='chkFull'>Проверить полностью</button><button class='btn-app' id='chkCopy'>Скопировать название</button></div></div>";
   document.getElementById("chkBody").innerHTML=htm;
   document.getElementById("chksheet").classList.add("on");
   var b=document.getElementById("chkCopy"); if(b) b.onclick=function(){navigator.clipboard.writeText(v.company||"");toast("Название скопировано")};
+  var f=document.getElementById("chkFull"); if(f) f.onclick=function(){
+    var t="Проверь компанию полностью: "+(v.company||"")+(v.inn?" (ИНН "+v.inn+")":"")+" — вакансия «"+(v.title||"")+"»"+(v.link?" — "+v.link:"");
+    navigator.clipboard.writeText(t).then(function(){toast("Скопировано — вставь в чат")},function(){prompt("Скопируй и пришли в чат:",t)});
+  };
 }
 document.getElementById("chkClose").onclick=function(){document.getElementById("chksheet").classList.remove("on")};
 setW("wt","tasks"); setW("ws","skills"); setW("wc","cond"); setW("wr","risk");
