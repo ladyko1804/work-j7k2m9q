@@ -212,6 +212,7 @@ function card(v){
    '<button class="btn-app '+(app?"on":"")+'" data-act="app">'+(app?("Стадия: "+esc(app)):"Откликнулась")+'</button>'+
    '<button class="btn-app" data-act="prep">Подготовка</button>'+
    '<button class="btn-app" data-act="chk">Проверить компанию</button>'+
+   '<button class="btn-app" data-act="sim">Ищи похожую</button>'+
    (hid?'':'<button class="btn-del" data-act="del">Удалить</button>')+'</div>'+
    '<div class="delbox" style="display:none"><textarea placeholder="Почему удаляем? (коммент для агента)"></textarea>'+
    '<label class="fakecheck"><input type="checkbox" data-act="over"> Скор был завышен — пересчитай</label>'+
@@ -330,6 +331,11 @@ function bind(){
       save();render();if(nx)toast("Стадия: "+nx)};
     var pp=c.querySelector('[data-act="prep"]'); if(pp) pp.onclick=function(){openPrep(id)};
     var chb=c.querySelector('[data-act="chk"]'); if(chb) chb.onclick=function(){openChk(id)};
+    var smb=c.querySelector('[data-act="sim"]'); if(smb) smb.onclick=function(){
+      var vv=((D.feed||[]).concat(D.admin||[])).filter(function(x){return x.id===id})[0]||{};
+      var t="Ищи похожую вакансию: "+vv.title+" — "+(vv.company||"")+(vv.money?" — "+vv.money:"")+(vv.link?" — "+vv.link:"")+"\nПочему понравилась: ";
+      navigator.clipboard.writeText(t).then(function(){toast("Скопировано — вставь в чат и допиши, что понравилось")},function(){prompt("Скопируй и пришли в чат:",t)});
+    };
     var dl=c.querySelector('[data-act="del"]'); if(dl) dl.onclick=function(){c.querySelector(".delbox").style.display="block";c.querySelector(".delbox textarea").focus()};
     var cn=c.querySelector('[data-act="cancel"]'); if(cn) cn.onclick=function(){c.querySelector(".delbox").style.display="none"};
     var ok=c.querySelector('[data-act="confirm"]');
